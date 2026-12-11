@@ -1,0 +1,140 @@
+/* ==========================================================================
+   Echo 디자인 토큰 — Apple Human Interface Guidelines 기반 라이트/다크 시스템
+   ========================================================================== */
+
+:root {
+  /* 타이포그래피 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", sans-serif;
+  --font-scale: 1;
+
+  /* 색상 (라이트 모드 기본) */
+  --bg-primary: #FFFFFF;
+  --bg-grouped: #F2F2F7;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #FFFFFF;
+  --bg-input: rgba(118, 118, 128, 0.12);
+  --bg-chrome: rgba(255, 255, 255, 0.78);
+  --bg-tabbar: rgba(249, 249, 249, 0.84);
+  --bg-press: rgba(0, 0, 0, 0.055);
+
+  --text-primary: #000000;
+  --text-secondary: #8E8E93;
+  --text-tertiary: #AEAEB2;
+  --text-on-accent: #FFFFFF;
+
+  --accent: #007AFF;
+  --accent-soft: rgba(0, 122, 255, 0.12);
+  --danger: #FF3B30;
+  --danger-soft: rgba(255, 59, 48, 0.12);
+  --success: #34C759;
+  --warning: #FF9500;
+
+  --bubble-me: #007AFF;
+  --bubble-me-text: #FFFFFF;
+  --bubble-other: #E9E9EB;
+  --bubble-other-text: #000000;
+
+  --separator: rgba(60, 60, 67, 0.29);
+  --separator-light: rgba(60, 60, 67, 0.12);
+
+  /* 모서리 */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-sheet: 22px;
+  --radius-pill: 9999px;
+
+  /* 그림자 */
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.14);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.24);
+
+  /* 모션 (애플 스프링 감각) */
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-fast: 180ms;
+  --dur-normal: 320ms;
+  --dur-sheet: 380ms;
+
+  /* 레이아웃 치수 */
+  --nav-height: 44px;
+  --tabbar-height: 54px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  color-scheme: light;
+}
+
+/* 시스템 다크 모드 또는 수동 다크 모드 */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"],
+  :root:not([data-theme]) {
+    --bg-primary: #000000;
+    --bg-grouped: #000000;
+    --bg-card: #1C1C1E;
+    --bg-elevated: #2C2C2E;
+    --bg-input: rgba(118, 118, 128, 0.24);
+    --bg-chrome: rgba(22, 22, 24, 0.78);
+    --bg-tabbar: rgba(24, 24, 26, 0.84);
+    --bg-press: rgba(255, 255, 255, 0.08);
+
+    --text-primary: #FFFFFF;
+    --text-secondary: #8E8E93;
+    --text-tertiary: #636366;
+
+    --accent: #0A84FF;
+    --accent-soft: rgba(10, 132, 255, 0.2);
+    --danger: #FF453A;
+    --danger-soft: rgba(255, 69, 58, 0.2);
+    --success: #30D158;
+    --warning: #FF9F0A;
+
+    --bubble-me: #0A84FF;
+    --bubble-me-text: #FFFFFF;
+    --bubble-other: #26252A;
+    --bubble-other-text: #FFFFFF;
+
+    --separator: rgba(84, 84, 88, 0.65);
+    --separator-light: rgba(84, 84, 88, 0.36);
+
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg-primary: #000000;
+  --bg-grouped: #000000;
+  --bg-card: #1C1C1E;
+  --bg-elevated: #2C2C2E;
+  --bg-input: rgba(118, 118, 128, 0.24);
+  --bg-chrome: rgba(22, 22, 24, 0.78);
+  --bg-tabbar: rgba(24, 24, 26, 0.84);
+  --bg-press: rgba(255, 255, 255, 0.08);
+
+  --text-primary: #FFFFFF;
+  --text-secondary: #8E8E93;
+  --text-tertiary: #636366;
+
+  --accent: #0A84FF;
+  --accent-soft: rgba(10, 132, 255, 0.2);
+  --danger: #FF453A;
+  --danger-soft: rgba(255, 69, 58, 0.2);
+  --success: #30D158;
+  --warning: #FF9F0A;
+
+  --bubble-me: #0A84FF;
+  --bubble-me-text: #FFFFFF;
+  --bubble-other: #26252A;
+  --bubble-other-text: #FFFFFF;
+
+  --separator: rgba(84, 84, 88, 0.65);
+  --separator-light: rgba(84, 84, 88, 0.36);
+
+  color-scheme: dark;
+}
+
+/* 글자 크기 3단계 */
+:root[data-font-scale="small"] { --font-scale: 0.92; }
+:root[data-font-scale="medium"] { --font-scale: 1; }
+:root[data-font-scale="large"] { --font-scale: 1.14; }

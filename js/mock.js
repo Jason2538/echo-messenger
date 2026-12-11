@@ -1,0 +1,255 @@
+/**
+ * 1단계 UI 프로토타입용 가짜 데이터(Mock)
+ * - 2단계에서 실제 Google Apps Script 백엔드 연동 시 CONFIG.MOCK_MODE = false로 전환됩니다.
+ */
+
+const now = Date.now();
+const min = 60 * 1000;
+
+export function createMockState() {
+  const me = {
+    userId: 'u_me',
+    loginId: 'jason',
+    displayName: '제이슨',
+    statusMessage: '오늘도 깔끔하게 ✨',
+    avatarUrl: '',
+  };
+
+  const friends = [
+    { userId: 'u_minsu', loginId: 'minsu', displayName: '김민수', statusMessage: '커피 한 잔의 여유 ☕', favorite: true, avatarUrl: '' },
+    { userId: 'u_seo', loginId: 'seoyeon', displayName: '박서연', statusMessage: '디자인 작업 중', favorite: true, avatarUrl: '' },
+    { userId: 'u_jihoon', loginId: 'jihoon', displayName: '이지훈', statusMessage: '주말 등산 가실 분?', favorite: false, avatarUrl: '' },
+    { userId: 'u_hana', loginId: 'hana', displayName: '최하나', statusMessage: '새 프로젝트 시작!', favorite: false, avatarUrl: '' },
+    { userId: 'u_yujin', loginId: 'yujin', displayName: '정유진', statusMessage: '퇴근하고 싶다', favorite: false, avatarUrl: '' },
+  ];
+
+  const rooms = [
+    {
+      roomId: 'dm_u_me_u_seo',
+      type: 'dm',
+      title: '박서연',
+      pinned: true,
+      muted: false,
+      unreadCount: 2,
+      lastMessagePreview: '방금 시안 파일 보냈어! 확인해봐 🙌',
+      lastMessageAt: now - 2 * min,
+      members: [
+        { userId: 'u_me', displayName: '제이슨', lastReadSeq: 5 },
+        { userId: 'u_seo', displayName: '박서연', lastReadSeq: 6 },
+      ],
+      typingUsers: ['박서연'],
+    },
+    {
+      roomId: 'grp_echo_team',
+      type: 'group',
+      title: 'Echo 프로젝트 팀',
+      pinned: true,
+      muted: false,
+      unreadCount: 5,
+      lastMessagePreview: '김민수: 내일 오전 10시에 테스트 해볼까요?',
+      lastMessageAt: now - 14 * min,
+      members: [
+        { userId: 'u_me', displayName: '제이슨', lastReadSeq: 2 },
+        { userId: 'u_minsu', displayName: '김민수', lastReadSeq: 4 },
+        { userId: 'u_seo', displayName: '박서연', lastReadSeq: 3 },
+        { userId: 'u_jihoon', displayName: '이지훈', lastReadSeq: 2 },
+      ],
+      typingUsers: [],
+    },
+    {
+      roomId: 'dm_u_me_u_minsu',
+      type: 'dm',
+      title: '김민수',
+      pinned: false,
+      muted: false,
+      unreadCount: 0,
+      lastMessagePreview: '좋아요! 이따 저녁에 봐요',
+      lastMessageAt: now - 95 * min,
+      members: [
+        { userId: 'u_me', displayName: '제이슨', lastReadSeq: 2 },
+        { userId: 'u_minsu', displayName: '김민수', lastReadSeq: 2 },
+      ],
+      typingUsers: [],
+    },
+    {
+      roomId: 'dm_u_me_u_hana',
+      type: 'dm',
+      title: '최하나',
+      pinned: false,
+      muted: true,
+      unreadCount: 0,
+      lastMessagePreview: '사진을 보냈습니다',
+      lastMessageAt: now - 320 * min,
+      members: [
+        { userId: 'u_me', displayName: '제이슨', lastReadSeq: 1 },
+        { userId: 'u_hana', displayName: '최하나', lastReadSeq: 1 },
+      ],
+      typingUsers: [],
+    },
+  ];
+
+  const messagesByRoom = {
+    dm_u_me_u_seo: [
+      {
+        seq: 1,
+        messageId: 'm1',
+        senderId: 'u_seo',
+        senderName: '박서연',
+        type: 'text',
+        text: '안녕! Echo 앱 디자인 1차 시안 완성했어 ✨',
+        createdAt: now - 35 * min,
+        reactions: [{ emoji: '❤️', users: ['u_me'] }],
+      },
+      {
+        seq: 2,
+        messageId: 'm2',
+        senderId: 'u_me',
+        senderName: '제이슨',
+        type: 'text',
+        text: '오 진짜 빨라! 아이폰이랑 갤럭시 둘 다 자연스럽게 나오지?',
+        createdAt: now - 32 * min,
+        reactions: [],
+      },
+      {
+        seq: 3,
+        messageId: 'm3',
+        senderId: 'u_seo',
+        senderName: '박서연',
+        type: 'text',
+        text: '응! 블러 헤더랑 스프링 전환까지 넣어서 엄청 부드러워',
+        replyToSeq: 2,
+        createdAt: now - 30 * min,
+        reactions: [{ emoji: '👍', users: ['u_me', 'u_seo'] }],
+      },
+      {
+        seq: 4,
+        messageId: 'm4',
+        senderId: 'u_seo',
+        senderName: '박서연',
+        type: 'file',
+        fileName: 'Echo_Design_Guide_v1.pdf',
+        fileSize: 4820400,
+        mimeType: 'application/pdf',
+        text: '',
+        createdAt: now - 5 * min,
+        reactions: [],
+      },
+      {
+        seq: 5,
+        messageId: 'm5',
+        senderId: 'u_me',
+        senderName: '제이슨',
+        type: 'text',
+        text: '🙌✨',
+        createdAt: now - 3 * min,
+        reactions: [],
+      },
+      {
+        seq: 6,
+        messageId: 'm6',
+        senderId: 'u_seo',
+        senderName: '박서연',
+        type: 'text',
+        text: '방금 시안 파일 보냈어! 확인해봐 🙌',
+        createdAt: now - 2 * min,
+        reactions: [],
+      },
+      {
+        seq: 7,
+        messageId: 'm7',
+        senderId: 'u_me',
+        senderName: '제이슨',
+        type: 'text',
+        text: '지금 바로 열어볼게! (아직 상대가 안 읽어서 왼쪽에 1이 떠요)',
+        createdAt: now - 1 * min,
+        reactions: [],
+      },
+    ],
+    grp_echo_team: [
+      {
+        seq: 1,
+        messageId: 'g1',
+        senderId: 'u_minsu',
+        senderName: '김민수',
+        type: 'text',
+        text: '다들 오늘 고생 많으셨습니다!',
+        createdAt: now - 40 * min,
+        reactions: [{ emoji: '🙏', users: ['u_me', 'u_seo'] }],
+      },
+      {
+        seq: 2,
+        messageId: 'g2',
+        senderId: 'u_me',
+        senderName: '제이슨',
+        type: 'text',
+        text: '그룹방에서는 안 읽은 사람 수만큼 숫자가 줄어들어요.',
+        createdAt: now - 25 * min,
+        reactions: [],
+      },
+      {
+        seq: 3,
+        messageId: 'g3',
+        senderId: 'u_seo',
+        senderName: '박서연',
+        type: 'text',
+        text: '좋아요! 다크 모드도 너무 깔끔하네요 🌙',
+        createdAt: now - 18 * min,
+        reactions: [{ emoji: '❤️', users: ['u_minsu'] }],
+      },
+      {
+        seq: 4,
+        messageId: 'g4',
+        senderId: 'u_minsu',
+        senderName: '김민수',
+        type: 'text',
+        text: '내일 오전 10시에 테스트 해볼까요?',
+        createdAt: now - 14 * min,
+        reactions: [],
+      },
+    ],
+    dm_u_me_u_minsu: [
+      {
+        seq: 1,
+        messageId: 'ms1',
+        senderId: 'u_me',
+        senderName: '제이슨',
+        type: 'text',
+        text: '민수님 오늘 저녁 괜찮으세요?',
+        createdAt: now - 100 * min,
+        reactions: [],
+      },
+      {
+        seq: 2,
+        messageId: 'ms2',
+        senderId: 'u_minsu',
+        senderName: '김민수',
+        type: 'text',
+        text: '좋아요! 이따 저녁에 봐요',
+        createdAt: now - 95 * min,
+        reactions: [],
+      },
+    ],
+    dm_u_me_u_hana: [
+      {
+        seq: 1,
+        messageId: 'h1',
+        senderId: 'u_hana',
+        senderName: '최하나',
+        type: 'image',
+        imageUrl: 'assets/illustrations/onboarding-files.svg',
+        fileName: 'design_preview.png',
+        fileSize: 824000,
+        createdAt: now - 320 * min,
+        reactions: [],
+      },
+    ],
+  };
+
+  return {
+    me,
+    friends,
+    rooms,
+    messagesByRoom,
+    storage: { usedBytes: 1.42 * 1024 * 1024 * 1024, limitBytes: 15 * 1024 * 1024 * 1024 },
+  };
+}

@@ -1,0 +1,17 @@
+# 비밀값 및 인증 파일 차단 (절대 커밋 금지)
+.clasprc.json
+**/.clasprc.json
+*firebase-adminsdk*.json
+*service-account*.json
+*serviceAccount*.json
+*.pem
+*.key
+.env
+.env.*
+
+# 로컬 개발·빌드·임시 파일
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.tmp/

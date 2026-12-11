@@ -1,0 +1,33 @@
+{
+  "name": "Echo",
+  "short_name": "Echo",
+  "description": "애플 감성의 설치형 웹 메신저",
+  "lang": "ko",
+  "dir": "ltr",
+  "display": "standalone",
+  "orientation": "portrait",
+  "start_url": "/echo-messenger/",
+  "scope": "/echo-messenger/",
+  "theme_color": "#007AFF",
+  "background_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "assets/app-icon/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/app-icon/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/app-icon/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
