@@ -67,8 +67,10 @@
   justify-content: center;
   font-weight: 700;
   font-size: 16px;
-  transition: border-radius 180ms var(--ease-spring), background-color 180ms ease;
+  transition: border-radius 220ms var(--ease-spring), background-color 180ms ease, transform 180ms var(--ease-bounce);
 }
+
+.rail-btn:active { transform: scale(0.92); }
 
 .rail-btn:hover,
 .rail-item-wrap.active .rail-btn {
@@ -248,6 +250,12 @@
   flex-direction: column;
   background: var(--bg-primary);
   position: relative;
+  animation: stageFadeIn 220ms var(--ease-spring) both;
+}
+
+@keyframes stageFadeIn {
+  from { opacity: 0.72; transform: translateX(6px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 .chat-topbar {
@@ -365,7 +373,19 @@
   position: relative;
   padding: 3px 16px 3px 72px;
   min-height: 24px;
-  transition: background-color 80ms ease;
+  transition: background-color 140ms ease, transform 220ms var(--ease-spring);
+  animation: msgFadeSlideIn 260ms var(--ease-spring) both;
+}
+
+@keyframes msgFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .dc-msg.group-start {
@@ -536,9 +556,11 @@
   border: 1px solid var(--separator);
   font-size: 13px;
   color: var(--text-primary);
+  transition: transform 180ms var(--ease-bounce), border-color 150ms ease, background-color 150ms ease;
 }
 
-.dc-reaction-chip:hover { border-color: var(--text-muted); }
+.dc-reaction-chip:active { transform: scale(0.92); }
+.dc-reaction-chip:hover { border-color: var(--text-muted); transform: translateY(-1px); }
 .dc-reaction-chip.mine {
   background: var(--accent-soft);
   border-color: var(--accent);
@@ -550,7 +572,7 @@
   position: absolute;
   right: 16px;
   top: -14px;
-  display: none;
+  display: flex;
   align-items: center;
   gap: 2px;
   padding: 2px 4px;
@@ -559,9 +581,17 @@
   border: 1px solid var(--separator-strong);
   box-shadow: var(--shadow-sm);
   z-index: 5;
+  opacity: 0;
+  transform: translateY(4px) scale(0.96);
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 200ms var(--ease-spring);
 }
 
-.dc-msg:hover .dc-hover-actions { display: flex; }
+.dc-msg:hover .dc-hover-actions {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
 
 .dc-hover-actions button {
   width: 28px;
@@ -687,6 +717,12 @@
   border-left: 1px solid var(--separator);
   padding: 14px 10px;
   overflow-y: auto;
+  animation: slideInRight 240ms var(--ease-spring) both;
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 .members-group-title {

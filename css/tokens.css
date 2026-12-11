@@ -52,10 +52,12 @@
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
 
-  /* 모션 */
+  /* 모션 (부드러운 애플 스프링 곡선) */
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 140ms;
-  --dur-normal: 240ms;
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 170ms;
+  --dur-normal: 280ms;
+  --dur-slow: 380ms;
 
   /* 레이아웃 치수 */
   --rail-width: 72px;
