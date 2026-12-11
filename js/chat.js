@@ -263,6 +263,9 @@ export function renderDiscordChat({
           if (msg.editedAt) {
             contentEl.appendChild(el('span', { className: 'dc-msg-edited', text: '(수정됨)' }));
           }
+          if (isGrouped && unread > 0 && !msg._pending) {
+            contentEl.appendChild(el('span', { className: 'dc-msg-unread', style: { marginLeft: '6px' }, title: `${unread}명 안 읽음`, text: String(unread) }));
+          }
           row.appendChild(contentEl);
         }
 

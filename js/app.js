@@ -275,6 +275,11 @@ function render() {
           const res = await callApi('send', { roomId: rid, type: 'text', text, clientMsgId, replyToSeq });
           if (res.ok && res.data?.message) {
             Object.assign(tempMsg, res.data.message, { senderName: state.me.displayName, _pending: false, _failed: false });
+            const targetRoom = state.rooms.find((r) => r.roomId === rid);
+            if (targetRoom) {
+              targetRoom.lastMessagePreview = text.slice(0, 80);
+              targetRoom.lastMessageAt = tempMsg.createdAt;
+            }
             if (syncEngine && res.data.roomVer) syncEngine.knownRoomVer = res.data.roomVer;
             if (syncEngine) syncEngine.lastSeq = Math.max(syncEngine.lastSeq, tempMsg.seq);
             kvSet(`msgs_${rid}`, list.slice(-50));
