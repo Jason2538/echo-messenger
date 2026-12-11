@@ -54,20 +54,26 @@ function hashColorPair(seed = '') {
   return AVATAR_GRADIENTS[h % AVATAR_GRADIENTS.length];
 }
 
-/** 기본 프로필 아바타 생성 (이름 첫 글자 + 파스텔 그라데이션) */
-export function avatarEl({ id = '', name = '?', avatarUrl = '', size = 'md' }) {
+/** 기본 프로필 아바타 생성 (이름 첫 글자 + 파스텔 그라데이션 + 선택적 온라인 상태 점) */
+export function avatarEl({ id = '', name = '?', avatarUrl = '', size = 'md', presence = null }) {
   const [c1, c2] = hashColorPair(id || name);
-  const wrap = el('div', {
+  const circle = el('div', {
     className: `avatar avatar-${size}`,
     style: { background: `linear-gradient(135deg, ${c1}, ${c2})` },
   });
   if (avatarUrl) {
-    wrap.appendChild(el('img', { src: avatarUrl, alt: name, loading: 'lazy' }));
+    circle.appendChild(el('img', { src: avatarUrl, alt: name, loading: 'lazy' }));
   } else {
     const ch = (name || '?').trim().charAt(0).toUpperCase();
-    wrap.textContent = ch || '?';
+    circle.textContent = ch || '?';
   }
-  return wrap;
+  if (!presence) return circle;
+  return el(
+    'div',
+    { className: 'avatar-wrap' },
+    circle,
+    el('span', { className: `presence-dot ${presence}`, 'aria-hidden': 'true' })
+  );
 }
 
 /** 하단 토스트 메시지 */

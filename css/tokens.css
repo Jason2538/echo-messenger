@@ -1,140 +1,107 @@
 /* ==========================================================================
-   Echo 디자인 토큰 — Apple Human Interface Guidelines 기반 라이트/다크 시스템
+   Echo (Discord 스타일) 디자인 토큰 — 다크 기본 + 라이트 모드 지원
    ========================================================================== */
 
 :root {
-  /* 타이포그래피 */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", sans-serif;
+  --font-sans: "Pretendard Variable", "Pretendard", "gg sans", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   --font-scale: 1;
 
-  /* 색상 (라이트 모드 기본) */
-  --bg-primary: #FFFFFF;
-  --bg-grouped: #F2F2F7;
-  --bg-card: #FFFFFF;
-  --bg-elevated: #FFFFFF;
-  --bg-input: rgba(118, 118, 128, 0.12);
-  --bg-chrome: rgba(255, 255, 255, 0.78);
-  --bg-tabbar: rgba(249, 249, 249, 0.84);
-  --bg-press: rgba(0, 0, 0, 0.055);
+  /* 디스코드 다크 팔레트 (기본) */
+  --bg-rail: #1E1F22;
+  --bg-sidebar: #2B2D31;
+  --bg-primary: #313338;
+  --bg-secondary: #2B2D31;
+  --bg-tertiary: #1E1F22;
+  --bg-card: #2B2D31;
+  --bg-elevated: #232428;
+  --bg-input: #383A40;
+  --bg-hover: rgba(78, 80, 88, 0.32);
+  --bg-selected: rgba(78, 80, 88, 0.6);
+  --bg-msg-hover: rgba(2, 2, 2, 0.08);
+  --bg-chrome: rgba(49, 51, 56, 0.92);
+  --bg-tabbar: rgba(30, 31, 34, 0.96);
 
-  --text-primary: #000000;
-  --text-secondary: #8E8E93;
-  --text-tertiary: #AEAEB2;
+  --text-primary: #DBDEE1;
+  --text-strong: #F2F3F5;
+  --text-secondary: #949BA4;
+  --text-muted: #80848E;
   --text-on-accent: #FFFFFF;
 
-  --accent: #007AFF;
-  --accent-soft: rgba(0, 122, 255, 0.12);
-  --danger: #FF3B30;
-  --danger-soft: rgba(255, 59, 48, 0.12);
-  --success: #34C759;
-  --warning: #FF9500;
+  /* 디스코드 시그니처 Blurple & 상태 색상 */
+  --accent: #5865F2;
+  --accent-hover: #4752C4;
+  --accent-soft: rgba(88, 101, 242, 0.22);
+  --danger: #F23F43;
+  --danger-soft: rgba(242, 63, 67, 0.16);
+  --success: #23A55A;
+  --warning: #F0B232;
+  --offline: #80848E;
 
-  --bubble-me: #007AFF;
-  --bubble-me-text: #FFFFFF;
-  --bubble-other: #E9E9EB;
-  --bubble-other-text: #000000;
-
-  --separator: rgba(60, 60, 67, 0.29);
-  --separator-light: rgba(60, 60, 67, 0.12);
+  --separator: rgba(255, 255, 255, 0.08);
+  --separator-strong: rgba(255, 255, 255, 0.14);
 
   /* 모서리 */
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-sheet: 22px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --radius-pill: 9999px;
 
   /* 그림자 */
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.14);
-  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.24);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
 
-  /* 모션 (애플 스프링 감각) */
-  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
-  --dur-fast: 180ms;
-  --dur-normal: 320ms;
-  --dur-sheet: 380ms;
+  /* 모션 */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-normal: 240ms;
 
   /* 레이아웃 치수 */
-  --nav-height: 44px;
-  --tabbar-height: 54px;
+  --rail-width: 72px;
+  --sidebar-width: 240px;
+  --members-width: 240px;
+  --header-height: 48px;
+  --tabbar-height: 56px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 
-  color-scheme: light;
-}
-
-/* 시스템 다크 모드 또는 수동 다크 모드 */
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"],
-  :root:not([data-theme]) {
-    --bg-primary: #000000;
-    --bg-grouped: #000000;
-    --bg-card: #1C1C1E;
-    --bg-elevated: #2C2C2E;
-    --bg-input: rgba(118, 118, 128, 0.24);
-    --bg-chrome: rgba(22, 22, 24, 0.78);
-    --bg-tabbar: rgba(24, 24, 26, 0.84);
-    --bg-press: rgba(255, 255, 255, 0.08);
-
-    --text-primary: #FFFFFF;
-    --text-secondary: #8E8E93;
-    --text-tertiary: #636366;
-
-    --accent: #0A84FF;
-    --accent-soft: rgba(10, 132, 255, 0.2);
-    --danger: #FF453A;
-    --danger-soft: rgba(255, 69, 58, 0.2);
-    --success: #30D158;
-    --warning: #FF9F0A;
-
-    --bubble-me: #0A84FF;
-    --bubble-me-text: #FFFFFF;
-    --bubble-other: #26252A;
-    --bubble-other-text: #FFFFFF;
-
-    --separator: rgba(84, 84, 88, 0.65);
-    --separator-light: rgba(84, 84, 88, 0.36);
-
-    color-scheme: dark;
-  }
-}
-
-:root[data-theme="dark"] {
-  --bg-primary: #000000;
-  --bg-grouped: #000000;
-  --bg-card: #1C1C1E;
-  --bg-elevated: #2C2C2E;
-  --bg-input: rgba(118, 118, 128, 0.24);
-  --bg-chrome: rgba(22, 22, 24, 0.78);
-  --bg-tabbar: rgba(24, 24, 26, 0.84);
-  --bg-press: rgba(255, 255, 255, 0.08);
-
-  --text-primary: #FFFFFF;
-  --text-secondary: #8E8E93;
-  --text-tertiary: #636366;
-
-  --accent: #0A84FF;
-  --accent-soft: rgba(10, 132, 255, 0.2);
-  --danger: #FF453A;
-  --danger-soft: rgba(255, 69, 58, 0.2);
-  --success: #30D158;
-  --warning: #FF9F0A;
-
-  --bubble-me: #0A84FF;
-  --bubble-me-text: #FFFFFF;
-  --bubble-other: #26252A;
-  --bubble-other-text: #FFFFFF;
-
-  --separator: rgba(84, 84, 88, 0.65);
-  --separator-light: rgba(84, 84, 88, 0.36);
-
   color-scheme: dark;
+}
+
+/* 라이트 모드 (디스코드 라이트 테마) */
+:root[data-theme="light"] {
+  --bg-rail: #E3E5E8;
+  --bg-sidebar: #F2F3F5;
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F2F3F5;
+  --bg-tertiary: #E3E5E8;
+  --bg-card: #F2F3F5;
+  --bg-elevated: #FFFFFF;
+  --bg-input: #EBEDEF;
+  --bg-hover: rgba(116, 127, 141, 0.12);
+  --bg-selected: rgba(116, 127, 141, 0.22);
+  --bg-msg-hover: rgba(6, 6, 7, 0.03);
+  --bg-chrome: rgba(255, 255, 255, 0.94);
+  --bg-tabbar: rgba(242, 243, 245, 0.96);
+
+  --text-primary: #313338;
+  --text-strong: #060607;
+  --text-secondary: #5C5E66;
+  --text-muted: #80848E;
+
+  --separator: rgba(6, 6, 7, 0.08);
+  --separator-strong: rgba(6, 6, 7, 0.14);
+
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.14);
+
+  color-scheme: light;
 }
 
 /* 글자 크기 3단계 */
 :root[data-font-scale="small"] { --font-scale: 0.92; }
 :root[data-font-scale="medium"] { --font-scale: 1; }
-:root[data-font-scale="large"] { --font-scale: 1.14; }
+:root[data-font-scale="large"] { --font-scale: 1.12; }

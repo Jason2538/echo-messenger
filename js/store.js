@@ -86,17 +86,17 @@ export async function kvDel(key) {
   } catch {}
 }
 
-/** 기본 앱 설정 로드 */
+/** 기본 앱 설정 로드 (디스코드 다크 기본) */
 export async function loadPrefs() {
   const saved = await kvGet('prefs', null);
   return {
-    theme: 'system', // light | dark | system
+    theme: 'dark', // dark | light
     fontScale: 'medium', // small | medium | large
     notifications: true,
     hidePreview: false,
     sound: true,
-    autoDeleteDays: 0, // 0이면 꺼짐
-    onboardingDone: false,
+    autoDeleteDays: 0,
+    onboardingDone: true,
     ...(saved || {}),
   };
 }
