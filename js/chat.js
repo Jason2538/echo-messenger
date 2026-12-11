@@ -1,5 +1,6 @@
 /**
- * 디스코드 스타일 채팅 뷰 (Cozy 메시지 스트림 + 호버 액션 바 + 꺾인 답장 + 우측 멤버 목록)
+ * 디스코드 스타일 채팅 뷰 (실제 GAS 백엔드 연동)
+ * - 낙관적 UI, 입력 중 스로틀(2.5초/4초 중지), 읽음 처리(0.5초 디바운스), Drive 대용량 파일 업로드
  */
 import {
   el,
@@ -15,31 +16,48 @@ import {
   isEmojiOnly,
   playChime,
 } from './ui/dom.js';
+import { uploadFileToRoom, resizeImageFile } from './upload.js';
 
 const REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🙏'];
+
+function driveThumbUrl(fileId) {
+  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1000`;
+}
+
+function driveDownloadUrl(fileId) {
+  return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
+}
+
+function drivePreviewUrl(fileId) {
+  return `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`;
+}
 
 /** 디스코드 채팅 메인 영역 렌더링 */
 export function renderDiscordChat({
   state,
-  channel, // { roomId, kind: 'channel'|'dm', name, topic, presence, userId, typingUsers }
+  channel, // { roomId, kind: 'group'|'dm', name, topic, presence, userId, typingUsers }
   messages,
   members,
   showMembers,
   onToggleMembers,
   onOpenMobileNav,
   onSendMessage,
+  onTypingChange,
   onReact,
   onEditMessage,
   onDeleteMessage,
+  onFileUploaded,
 }) {
   let replyTo = null;
   let editingMsg = null;
   let searchOpen = false;
   let searchQuery = '';
+  let lastTypingSent = 0;
+  let typingStopTimer = null;
 
   const stage = el('div', { className: 'main-stage' });
 
-  // 상단 채널/DM 헤더
+  // 상단 헤더
   const searchInput = el('input', {
     className: 'input-pill',
     type: 'search',
@@ -67,7 +85,7 @@ export function renderDiscordChat({
     el(
       'div',
       { className: 'chat-topbar-title' },
-      channel.kind === 'channel'
+      channel.kind === 'group'
         ? el('span', { className: 'channel-hash', text: '#' })
         : avatarEl({ id: channel.userId || channel.roomId, name: channel.name, size: 'xs', presence: channel.presence || 'online' }),
       el('span', { className: 'chat-topbar-name', text: channel.name }),
@@ -110,28 +128,28 @@ export function renderDiscordChat({
   const readMap = state.memberReadByRoom[channel.roomId] || {};
 
   const calcUnread = (msg) => {
-    const others = Object.entries(readMap).filter(([uid]) => uid !== msg.senderId);
-    return others.filter(([, seq]) => (seq || 0) < msg.seq).length;
+    if (!msg.seq) return 0;
+    const others = members.filter((m) => m.userId !== msg.senderId);
+    return others.filter((m) => (readMap[m.userId] ?? m.lastReadSeq ?? 0) < msg.seq).length;
   };
 
   const renderMessages = (scrollToBottom = false) => {
     msgList.innerHTML = '';
 
-    // 채널/DM 환영 배너
     if (!searchQuery) {
       msgList.appendChild(
         el(
           'div',
           { className: 'dc-welcome' },
-          channel.kind === 'channel'
+          channel.kind === 'group'
             ? el('div', { className: 'dc-welcome-badge', text: '#' })
             : el('div', { style: { marginBottom: '10px' } }, avatarEl({ id: channel.userId || channel.roomId, name: channel.name, size: 'lg', presence: channel.presence })),
-          el('h2', { text: channel.kind === 'channel' ? `#${channel.name}에 오신 것을 환영해요!` : channel.name }),
+          el('h2', { text: channel.kind === 'group' ? `#${channel.name}에 오신 것을 환영해요!` : channel.name }),
           el('p', {
             text:
-              channel.kind === 'channel'
-                ? `#${channel.name} 채널의 시작이에요. ${channel.topic || ''}`
-                : `${channel.name}님과의 다이렉트 메시지 시작입니다.`,
+              channel.kind === 'group'
+                ? `#${channel.name} 채널의 시작이에요.`
+                : `${channel.name}님과의 다이렉트 메시지입니다.`,
           })
         )
       );
@@ -144,7 +162,7 @@ export function renderDiscordChat({
     let lastDateStr = '';
 
     filtered.forEach((msg, idx) => {
-      const dateStr = new Date(msg.createdAt).toLocaleDateString('ko-KR', {
+      const dateStr = new Date(msg.createdAt || Date.now()).toLocaleDateString('ko-KR', {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
@@ -161,7 +179,7 @@ export function renderDiscordChat({
         prev &&
         prev.senderId === msg.senderId &&
         !msg.replyToSeq &&
-        msg.createdAt - prev.createdAt < 5 * 60 * 1000;
+        (msg.createdAt || 0) - (prev.createdAt || 0) < 5 * 60 * 1000;
 
       const unread = calcUnread(msg);
 
@@ -179,21 +197,14 @@ export function renderDiscordChat({
         updateReplyBanner();
         textarea.focus();
       };
-      const doDelete = () => {
-        onDeleteMessage(channel.roomId, msg.seq);
-        renderMessages();
-      };
-      const doReact = (emoji) => {
-        onReact(channel.roomId, msg.seq, emoji);
-        renderMessages();
-      };
+      const doDelete = () => onDeleteMessage(channel.roomId, msg.seq);
+      const doReact = (emoji) => onReact(channel.roomId, msg.seq, emoji);
 
       const row = el('div', {
         className: `dc-msg ${!isGrouped ? 'group-start' : ''}`,
-        dataset: { seq: String(msg.seq) },
+        dataset: { seq: String(msg.seq || '') },
       });
 
-      // 답장 꺾인 연결선
       if (msg.replyToSeq) {
         const orig = messages.find((m) => m.seq === msg.replyToSeq);
         if (orig) {
@@ -211,37 +222,37 @@ export function renderDiscordChat({
                   }
                 },
               },
-              avatarEl({ id: orig.senderId, name: orig.senderName, size: 'xs' }),
-              el('strong', { style: { color: orig.roleColor || 'var(--text-strong)' }, text: `@${orig.senderName}` }),
+              avatarEl({ id: orig.senderId, name: orig.senderName || '?', size: 'xs' }),
+              el('strong', { text: `@${orig.senderName || '사용자'}` }),
               el('span', { className: 'dc-reply-ref-text', text: orig.deletedAt ? '삭제된 메시지입니다' : orig.text || orig.fileName || '첨부파일' })
             )
           );
         }
       }
 
-      // 아바타 또는 호버 타임스탬프
       if (!isGrouped) {
         row.appendChild(
-          el('div', { className: 'dc-msg-avatar' }, avatarEl({ id: msg.senderId, name: msg.senderName, size: 'md' }))
+          el('div', { className: 'dc-msg-avatar' }, avatarEl({ id: msg.senderId, name: msg.senderName || '?', size: 'md' }))
         );
         row.appendChild(
           el(
             'div',
             { className: 'dc-msg-header' },
-            el('span', {
-              className: 'dc-msg-author',
-              style: msg.roleColor ? { color: msg.roleColor } : null,
-              text: msg.senderName,
-            }),
-            el('span', { className: 'dc-msg-time', text: `오늘 ${formatTime(msg.createdAt)}` }),
-            unread > 0 ? el('span', { className: 'dc-msg-unread', title: `${unread}명 안 읽음`, text: String(unread) }) : null
+            el('span', { className: 'dc-msg-author', text: msg.senderName || '알 수 없음' }),
+            el('span', { className: 'dc-msg-time', text: formatTime(msg.createdAt) }),
+            msg._pending
+              ? el('span', { className: 'dc-msg-time', text: '전송 중…' })
+              : msg._failed
+              ? el('span', { style: { color: 'var(--danger)', fontSize: '12px', fontWeight: '700' }, text: '! 전송 실패' })
+              : unread > 0
+              ? el('span', { className: 'dc-msg-unread', title: `${unread}명 안 읽음`, text: String(unread) })
+              : null
           )
         );
       } else {
         row.appendChild(el('span', { className: 'dc-msg-hover-time', text: formatTime(msg.createdAt) }));
       }
 
-      // 본문
       if (msg.deletedAt) {
         row.appendChild(el('div', { className: 'dc-msg-content deleted', text: '삭제된 메시지입니다' }));
       } else {
@@ -255,24 +266,44 @@ export function renderDiscordChat({
           row.appendChild(contentEl);
         }
 
-        if (msg.type === 'image' && msg.imageUrl) {
+        if (msg.type === 'image' && msg.fileId) {
+          const thumb = driveThumbUrl(msg.fileId);
           row.appendChild(
             el('img', {
               className: 'dc-img-embed',
-              src: msg.imageUrl,
-              alt: msg.fileName || '이미지',
-              onClick: () => openLightbox({ src: msg.imageUrl, caption: msg.fileName }),
+              src: thumb,
+              alt: msg.fileName || '사진',
+              loading: 'lazy',
+              onClick: () => openLightbox({ src: thumb, caption: msg.fileName }),
             })
           );
-        }
-
-        if (msg.type === 'file') {
+        } else if (msg.type === 'video' && msg.fileId) {
           row.appendChild(
             el(
               'div',
               {
                 className: 'dc-file-embed',
-                onClick: () => showToast(`${msg.fileName} 다운로드`),
+                onClick: () => window.open(drivePreviewUrl(msg.fileId), '_blank', 'noopener,noreferrer'),
+              },
+              el('img', { src: 'assets/filetypes/video.svg', alt: '동영상' }),
+              el(
+                'div',
+                { style: { flex: '1', minWidth: '0' } },
+                el('div', { className: 'dc-file-name', text: msg.fileName || '동영상' }),
+                el('div', { className: 'dc-file-size', text: `${formatBytes(msg.fileSize)} · 미리보기 열기` })
+              ),
+              icon('play', 'icon icon-sm')
+            )
+          );
+        } else if (msg.type === 'file' && msg.fileId) {
+          row.appendChild(
+            el(
+              'a',
+              {
+                className: 'dc-file-embed',
+                href: driveDownloadUrl(msg.fileId),
+                target: '_blank',
+                rel: 'noopener noreferrer',
               },
               el('img', { src: filetypeIconPath(msg.fileName, msg.mimeType), alt: '파일' }),
               el(
@@ -286,7 +317,6 @@ export function renderDiscordChat({
           );
         }
 
-        // 반응 칩
         if (msg.reactions && msg.reactions.length > 0) {
           row.appendChild(
             el(
@@ -304,45 +334,23 @@ export function renderDiscordChat({
           );
         }
 
-        // 데스크톱 호버 플로팅 액션 툴바
-        const hoverBar = el(
-          'div',
-          { className: 'dc-hover-actions' },
-          el('button', { type: 'button', title: '좋아요', text: '❤️', onClick: () => doReact('❤️') }),
-          el('button', { type: 'button', title: '최고', text: '👍', onClick: () => doReact('👍') }),
-          el('button', { type: 'button', title: '답장', onClick: startReply }, icon('reply', 'icon icon-sm')),
-          isMe && msg.type === 'text'
-            ? el('button', { type: 'button', title: '수정', onClick: startEdit }, icon('edit', 'icon icon-sm'))
-            : null,
-          isMe
-            ? el('button', { type: 'button', title: '삭제', style: { color: 'var(--danger)' }, onClick: doDelete }, icon('trash', 'icon icon-sm'))
-            : null
-        );
-        row.appendChild(hoverBar);
-
-        // 모바일 롱프레스 / 우클릭 컨텍스트 메뉴
-        let pressTimer = null;
-        const openMenu = () =>
-          openContextMenu(msg, isMe, {
-            onReply: startReply,
-            onCopy: () => {
-              navigator.clipboard?.writeText(msg.text || msg.fileName || '');
-              showToast('메시지를 복사했어요');
-            },
-            onEdit: startEdit,
-            onDelete: doDelete,
-            onReact: doReact,
-          });
-        row.addEventListener('contextmenu', (e) => {
-          e.preventDefault();
-          openMenu();
-        });
-        row.addEventListener('pointerdown', () => {
-          pressTimer = setTimeout(openMenu, 480);
-        });
-        row.addEventListener('pointerup', () => clearTimeout(pressTimer));
-        row.addEventListener('pointercancel', () => clearTimeout(pressTimer));
-        row.addEventListener('pointermove', () => clearTimeout(pressTimer));
+        if (!msg._pending && msg.seq) {
+          row.appendChild(
+            el(
+              'div',
+              { className: 'dc-hover-actions' },
+              el('button', { type: 'button', title: '좋아요', text: '❤️', onClick: () => doReact('❤️') }),
+              el('button', { type: 'button', title: '최고', text: '👍', onClick: () => doReact('👍') }),
+              el('button', { type: 'button', title: '답장', onClick: startReply }, icon('reply', 'icon icon-sm')),
+              isMe && msg.type === 'text'
+                ? el('button', { type: 'button', title: '수정', onClick: startEdit }, icon('edit', 'icon icon-sm'))
+                : null,
+              isMe
+                ? el('button', { type: 'button', title: '삭제', style: { color: 'var(--danger)' }, onClick: doDelete }, icon('trash', 'icon icon-sm'))
+                : null
+            )
+          );
+        }
       }
 
       msgList.appendChild(row);
@@ -354,6 +362,12 @@ export function renderDiscordChat({
       });
     }
   };
+
+  // 업로드 진행률 바
+  const uploadBar = el('div', {
+    className: 'dc-reply-banner',
+    style: { display: 'none', color: 'var(--text-strong)' },
+  });
 
   // 답장 / 수정 배너
   const replyBanner = el('div', { className: 'dc-reply-banner', style: { display: 'none' } });
@@ -370,9 +384,7 @@ export function renderDiscordChat({
     composerBox.classList.add('has-reply');
     replyBanner.append(
       el('span', {
-        text: editingMsg
-          ? '메시지 수정 중 — Enter로 저장'
-          : `${replyTo.senderName}님에게 답장 중`,
+        text: editingMsg ? '메시지 수정 중 — Enter로 저장' : `${replyTo.senderName}님에게 답장 중`,
       }),
       el(
         'button',
@@ -394,9 +406,7 @@ export function renderDiscordChat({
   const textarea = el('textarea', {
     rows: '1',
     placeholder:
-      channel.kind === 'channel'
-        ? `#${channel.name}에 메시지 보내기`
-        : `@${channel.name}에게 메시지 보내기`,
+      channel.kind === 'group' ? `#${channel.name}에 메시지 보내기` : `@${channel.name}에게 메시지 보내기`,
   });
 
   const sendBtn = el(
@@ -416,7 +426,23 @@ export function renderDiscordChat({
     sendBtn.classList.toggle('ready', textarea.value.trim().length > 0);
   };
 
-  textarea.addEventListener('input', updateComposer);
+  textarea.addEventListener('input', () => {
+    updateComposer();
+    if (!onTypingChange) return;
+    const hasText = textarea.value.trim().length > 0;
+    if (hasText) {
+      if (Date.now() - lastTypingSent > 2500) {
+        lastTypingSent = Date.now();
+        onTypingChange(channel.roomId, true);
+      }
+      clearTimeout(typingStopTimer);
+      typingStopTimer = setTimeout(() => onTypingChange(channel.roomId, false), 4000);
+    } else {
+      clearTimeout(typingStopTimer);
+      onTypingChange(channel.roomId, false);
+    }
+  });
+
   textarea.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
@@ -431,6 +457,9 @@ export function renderDiscordChat({
   const handleSend = () => {
     const text = textarea.value.trim();
     if (!text) return;
+    clearTimeout(typingStopTimer);
+    if (onTypingChange) onTypingChange(channel.roomId, false);
+
     if (editingMsg) {
       onEditMessage(channel.roomId, editingMsg.seq, text);
       editingMsg = null;
@@ -445,14 +474,83 @@ export function renderDiscordChat({
     renderMessages(true);
   };
 
+  // 숨겨진 파일 선택기 + 대용량 Drive 업로드 실행
+  const fileInput = el('input', {
+    type: 'file',
+    multiple: true,
+    style: { display: 'none' },
+    onChange: async (e) => {
+      const files = Array.from(e.target.files || []);
+      fileInput.value = '';
+      for (const rawFile of files) {
+        await runUpload(rawFile, false);
+      }
+    },
+  });
+
+  const photoInput = el('input', {
+    type: 'file',
+    accept: 'image/*,video/*',
+    multiple: true,
+    style: { display: 'none' },
+    onChange: async (e) => {
+      const files = Array.from(e.target.files || []);
+      photoInput.value = '';
+      for (const rawFile of files) {
+        await runUpload(rawFile, rawFile.type.startsWith('image/'));
+      }
+    },
+  });
+
+  async function runUpload(rawFile, compressImage) {
+    let fileToSend = rawFile;
+    if (compressImage) {
+      try {
+        fileToSend = await resizeImageFile(rawFile);
+      } catch {}
+    }
+    const ctrl = new AbortController();
+    uploadBar.style.display = 'flex';
+    uploadBar.innerHTML = '';
+    const statusText = el('span', { text: `${fileToSend.name} 업로드 준비 중…` });
+    const cancelBtn = el('button', {
+      type: 'button',
+      className: 'btn btn-secondary',
+      style: { minHeight: '26px', padding: '0 10px', fontSize: '12px' },
+      text: '취소',
+      onClick: () => ctrl.abort(),
+    });
+    uploadBar.append(statusText, cancelBtn);
+
+    const res = await uploadFileToRoom({
+      roomId: channel.roomId,
+      file: fileToSend,
+      replyToSeq: replyTo?.seq || null,
+      signal: ctrl.signal,
+      onProgress: ({ pct, speed, mode }) => {
+        statusText.textContent = `${fileToSend.name} · ${pct}% (${formatBytes(speed)}/s · ${mode === 'direct' ? '직접' : '릴레이'})`;
+      },
+    });
+
+    uploadBar.style.display = 'none';
+    if (!res.ok) {
+      showToast(res.error || '업로드 실패');
+      return;
+    }
+    showToast(`업로드 완료 (${res.mode === 'direct' ? 'Drive 직접 전송' : '릴레이 전송'})`);
+    if (onFileUploaded && res.message) onFileUploaded(channel.roomId, res.message);
+  }
+
   composerBox.append(
+    fileInput,
+    photoInput,
     el(
       'button',
       {
         type: 'button',
         className: 'icon-btn',
         'aria-label': '파일 업로드',
-        onClick: () => openAttachModal(),
+        onClick: () => openAttachModal({ onPickPhoto: () => photoInput.click(), onPickFile: () => fileInput.click() }),
       },
       icon('plus')
     ),
@@ -480,43 +578,22 @@ export function renderDiscordChat({
     'div',
     { className: 'chat-column' },
     msgList,
-    el('div', { className: 'dc-composer-wrap' }, replyBanner, composerBox, typingBar)
+    el('div', { className: 'dc-composer-wrap' }, uploadBar, replyBanner, composerBox, typingBar)
   );
 
   // 우측 멤버 목록 사이드바
   const split = el('div', { className: 'chat-body-split' }, chatCol);
   if (showMembers) {
-    const online = members.filter((m) => m.presence !== 'offline');
-    const offline = members.filter((m) => m.presence === 'offline');
     const memSidebar = el(
       'aside',
       { className: 'members-sidebar scroll-y' },
-      el('div', { className: 'members-group-title', text: `온라인 — ${online.length}` }),
-      online.map((m) =>
+      el('div', { className: 'members-group-title', text: `멤버 — ${members.length}` }),
+      members.map((m) =>
         el(
           'div',
           { className: 'member-row' },
-          avatarEl({ id: m.userId, name: m.displayName, size: 'sm', presence: m.presence }),
-          el(
-            'div',
-            { style: { flex: '1', minWidth: '0' } },
-            el('div', {
-              style: { fontSize: '14px', fontWeight: '600', color: m.roleColor || 'var(--text-strong)' },
-              text: m.displayName,
-            }),
-            m.statusMessage
-              ? el('div', { className: 'channel-row-sub', text: m.statusMessage })
-              : null
-          )
-        )
-      ),
-      offline.length > 0 ? el('div', { className: 'members-group-title', text: `오프라인 — ${offline.length}` }) : null,
-      offline.map((m) =>
-        el(
-          'div',
-          { className: 'member-row offline' },
-          avatarEl({ id: m.userId, name: m.displayName, size: 'sm', presence: 'offline' }),
-          el('div', { style: { fontSize: '14px', fontWeight: '500' }, text: m.displayName })
+          avatarEl({ id: m.userId, name: m.displayName, size: 'sm', presence: 'online' }),
+          el('div', { style: { fontSize: '14px', fontWeight: '600', color: 'var(--text-strong)' }, text: m.displayName })
         )
       )
     );
@@ -528,63 +605,30 @@ export function renderDiscordChat({
   return stage;
 }
 
-function openContextMenu(msg, isMe, { onReply, onCopy, onEdit, onDelete, onReact }) {
-  const root = document.getElementById('overlay-root');
-  if (!root) return;
-  const close = () => {
-    backdrop.classList.remove('open');
-    setTimeout(() => backdrop.remove(), 160);
-  };
-  const backdrop = el(
-    'div',
-    { className: 'context-backdrop', onClick: close },
-    el(
-      'div',
-      { className: 'reaction-bar', onClick: (e) => e.stopPropagation() },
-      REACTIONS.map((emoji) =>
-        el('button', { type: 'button', text: emoji, onClick: () => { onReact(emoji); close(); } })
-      )
-    ),
-    el(
-      'div',
-      { className: 'context-menu', onClick: (e) => e.stopPropagation() },
-      el('button', { type: 'button', onClick: () => { onReply(); close(); } }, el('span', { text: '답장하기' }), icon('reply', 'icon icon-sm')),
-      msg.text ? el('button', { type: 'button', onClick: () => { onCopy(); close(); } }, el('span', { text: '텍스트 복사' }), icon('copy', 'icon icon-sm')) : null,
-      isMe && msg.type === 'text'
-        ? el('button', { type: 'button', onClick: () => { onEdit(); close(); } }, el('span', { text: '메시지 수정' }), icon('edit', 'icon icon-sm'))
-        : null,
-      isMe
-        ? el('button', { type: 'button', className: 'danger', onClick: () => { onDelete(); close(); } }, el('span', { text: '메시지 삭제' }), icon('trash', 'icon icon-sm'))
-        : null
-    )
-  );
-  root.appendChild(backdrop);
-  requestAnimationFrame(() => backdrop.classList.add('open'));
-}
-
-function openAttachModal() {
+function openAttachModal({ onPickPhoto, onPickFile }) {
   let close;
   const content = el(
     'div',
     { className: 'list-card' },
-    [
-      { iconName: 'photo', label: '사진 · 동영상 업로드 (원본 / 고화질)' },
-      { iconName: 'file', label: '대용량 파일 업로드 (Google Drive)' },
-      { iconName: 'camera', label: '카메라로 촬영' },
-    ].map((item) =>
-      el(
-        'button',
-        {
-          type: 'button',
-          className: 'list-row pressable',
-          onClick: () => {
-            close();
-            showToast('6단계에서 Google Drive 대용량 업로드가 연결됩니다');
-          },
-        },
-        icon(item.iconName),
-        el('div', { className: 'list-row-main', text: item.label })
-      )
+    el(
+      'button',
+      {
+        type: 'button',
+        className: 'list-row pressable',
+        onClick: () => { close(); onPickPhoto(); },
+      },
+      icon('photo'),
+      el('div', { className: 'list-row-main', text: '사진 · 동영상 (고화질 2048px 자동 최적화)' })
+    ),
+    el(
+      'button',
+      {
+        type: 'button',
+        className: 'list-row pressable',
+        onClick: () => { close(); onPickFile(); },
+      },
+      icon('file'),
+      el('div', { className: 'list-row-main', text: '원본 파일 / 대용량 파일 (Google Drive)' })
     )
   );
   close = openSheet({ title: '파일 첨부', content });
