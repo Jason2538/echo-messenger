@@ -18,7 +18,7 @@ import {
 } from './ui/dom.js';
 import { renderAuthScreen } from './auth.js';
 import { renderDiscordChat } from './chat.js';
-import { registerServiceWorker, requestNotificationPermission, updateAppBadge } from './push.js';
+import { registerServiceWorker, requestNotificationPermission, updateAppBadge, setNotificationRoomHandler } from './push.js';
 
 let prefs = null;
 let syncEngine = null;
@@ -905,6 +905,7 @@ window.addEventListener('resize', () => {
 async function init() {
   prefs = await loadPrefs();
   applyPrefsToDom(prefs);
+  setNotificationRoomHandler((rid) => selectRoom(rid, true));
   registerServiceWorker();
 
   const token = await getToken();
