@@ -10,14 +10,14 @@ export const CONFIG = {
   MOCK_MODE: false,
   // Google Apps Script 웹앱 배포 URL (2단계 배포 완료 — 업데이트 시 -i 로 동일 배포 유지)
   GAS_URL: 'https://script.google.com/macros/s/AKfycbwONzBdTxG16gpVxlE4hONdeZME6vfhpBhx7p75jj2qUspTwd-wOC4HvuSXzr1ByZ-zqg/exec',
-  // Firebase 웹 앱 공개 설정 (5단계에서 설정)
+  // Firebase 웹 앱 공개 설정 (echo-messenger-2538)
   FIREBASE: {
-    apiKey: '',
-    authDomain: '',
-    projectId: '',
-    storageBucket: '',
-    messagingSenderId: '',
-    appId: '',
+    apiKey: 'AIzaSyBQDVMlnHCAC-OHDtsxjZ_eXpD7At0t8DA',
+    authDomain: 'echo-messenger-2538.firebaseapp.com',
+    projectId: 'echo-messenger-2538',
+    storageBucket: 'echo-messenger-2538.firebasestorage.app',
+    messagingSenderId: '291591863891',
+    appId: '1:291591863891:web:ad970bb6564e025ed190a6',
   },
   // Web Push VAPID 공개키 (5단계에서 설정)
   VAPID_PUBLIC_KEY: '',
