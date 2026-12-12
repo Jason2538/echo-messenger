@@ -19,8 +19,8 @@ export const CONFIG = {
     messagingSenderId: '291591863891',
     appId: '1:291591863891:web:ad970bb6564e025ed190a6',
   },
-  // Web Push VAPID 공개키 (5단계에서 설정)
-  VAPID_PUBLIC_KEY: '',
+  // Web Push VAPID 공개키 (echo-messenger-2538)
+  VAPID_PUBLIC_KEY: 'BMQj0wBY1wZiw5PLNzVKZy_psDFQ9_Y473XULaiy_0jXLqkDrUFlU1PjJYQWw3N142HgcKe3zwxfLifeH91k_MI',
   // 기본 폴링 간격 (ms)
   POLL_INTERVALS: {
     ACTIVE_ROOM: 1500,
