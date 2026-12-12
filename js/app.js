@@ -18,6 +18,7 @@ import {
 } from './ui/dom.js';
 import { renderAuthScreen } from './auth.js';
 import { renderDiscordChat } from './chat.js';
+import { renderAppleApp } from './apple-ui.js';
 import { registerServiceWorker, requestNotificationPermission, updateAppBadge, setNotificationRoomHandler } from './push.js';
 
 let prefs = null;
@@ -207,6 +208,58 @@ function render() {
     return;
   }
 
+  // 애플(iOS / iMessage) 디자인 모드 분기 (실제 백엔드 기능 100% 동일)
+  if (prefs?.uiStyle === 'apple') {
+    updateTotalBadge();
+    app.appendChild(
+      renderAppleApp({
+        state,
+        activeRoomId,
+        onSelectRoom: (rid) => selectRoom(rid, true),
+        onCloseRoom: () => {
+          activeRoomId = null;
+          render();
+        },
+        onOpenDm: async (f) => {
+          const res = await callApi('openDm', { targetUserId: f.userId });
+          if (!res.ok) return showToast(res.error?.message || 'DM 생성 실패');
+          await loadInitialData();
+          await selectRoom(res.data.roomId, true);
+        },
+        onTypingChange: (rid, isTyping) => {
+          callApi('typing', { roomId: rid, isTyping }, { retries: 0 });
+        },
+        onSendMessage: (rid, text, replyToSeq) => sendTextMessage(rid, text, replyToSeq),
+        onFileUploaded: (rid, msg) => {
+          const list = state.messagesByRoom[rid] || (state.messagesByRoom[rid] = []);
+          if (!list.some((x) => x.seq === msg.seq)) list.push({ ...msg, senderName: state.me.displayName });
+          render();
+        },
+        onReact: async (rid, seq, emoji) => {
+          await callApi('react', { roomId: rid, seq, emoji });
+          await selectRoom(rid, false);
+        },
+        onEditMessage: async (rid, seq, newText) => {
+          const res = await callApi('editMessage', { roomId: rid, seq, text: newText });
+          if (res.ok) await selectRoom(rid, false);
+        },
+        onDeleteMessage: async (rid, seq) => {
+          const res = await callApi('deleteMessage', { roomId: rid, seq });
+          if (res.ok) await selectRoom(rid, false);
+        },
+        onOpenAddFriend: () => openAddFriendModal(),
+        onOpenCreateGroup: () => openCreateGroupModal(),
+        onOpenSettings: () => openSettingsModal(),
+        onSwitchToDiscord: async () => {
+          prefs = await savePrefs({ uiStyle: 'discord' });
+          showToast('디스코드 스타일로 전환했습니다');
+          render();
+        },
+      })
+    );
+    return;
+  }
+
   const dmRooms = state.rooms.filter((r) => r.type === 'dm');
   const groupRooms = state.rooms.filter((r) => r.type === 'group');
   const dmUnread = dmRooms.reduce((s, r) => s + (r.unreadCount || 0), 0);
@@ -254,42 +307,7 @@ function render() {
         onTypingChange: (rid, isTyping) => {
           callApi('typing', { roomId: rid, isTyping }, { retries: 0 });
         },
-        onSendMessage: async (rid, text, replyToSeq) => {
-          const list = state.messagesByRoom[rid] || (state.messagesByRoom[rid] = []);
-          const clientMsgId = crypto.randomUUID ? crypto.randomUUID() : `cid_${Date.now()}_${Math.random()}`;
-          const tempMsg = {
-            seq: 0,
-            clientMsgId,
-            senderId: state.me.userId,
-            senderName: state.me.displayName,
-            type: 'text',
-            text,
-            replyToSeq,
-            createdAt: Date.now(),
-            reactions: [],
-            _pending: true,
-          };
-          list.push(tempMsg);
-          render();
-
-          const res = await callApi('send', { roomId: rid, type: 'text', text, clientMsgId, replyToSeq });
-          if (res.ok && res.data?.message) {
-            Object.assign(tempMsg, res.data.message, { senderName: state.me.displayName, _pending: false, _failed: false });
-            const targetRoom = state.rooms.find((r) => r.roomId === rid);
-            if (targetRoom) {
-              targetRoom.lastMessagePreview = text.slice(0, 80);
-              targetRoom.lastMessageAt = tempMsg.createdAt;
-            }
-            if (syncEngine && res.data.roomVer) syncEngine.knownRoomVer = res.data.roomVer;
-            if (syncEngine) syncEngine.lastSeq = Math.max(syncEngine.lastSeq, tempMsg.seq);
-            kvSet(`msgs_${rid}`, list.slice(-50));
-          } else {
-            tempMsg._pending = false;
-            tempMsg._failed = true;
-            showToast(res.error?.message || '전송에 실패했습니다');
-          }
-          render();
-        },
+        onSendMessage: (rid, text, replyToSeq) => sendTextMessage(rid, text, replyToSeq),
         onFileUploaded: (rid, msg) => {
           const list = state.messagesByRoom[rid] || (state.messagesByRoom[rid] = []);
           if (!list.some((x) => x.seq === msg.seq)) {
@@ -630,15 +648,36 @@ function renderMobileTabbar(dmUnread, groupUnread) {
   );
 }
 
-/** 사용자 설정 모달 (방해금지 예외 안내 포함) */
+/** 사용자 설정 모달 (디자인 스타일 전환 + 방해금지 예외 안내 포함) */
 function openSettingsModal() {
   let close;
+  const styleSeg = el(
+    'div',
+    { className: 'segmented' },
+    [
+      { id: 'discord', label: '디스코드 스타일' },
+      { id: 'apple', label: '애플 (iOS) 스타일' },
+    ].map((opt) =>
+      el('button', {
+        type: 'button',
+        className: (prefs.uiStyle || 'discord') === opt.id ? 'active' : '',
+        text: opt.label,
+        onClick: async () => {
+          prefs = await savePrefs({ uiStyle: opt.id });
+          showToast(opt.id === 'apple' ? '애플(iOS) 디자인으로 전환했습니다' : '디스코드 디자인으로 전환했습니다');
+          close();
+          render();
+        },
+      })
+    )
+  );
+
   const themeSeg = el(
     'div',
     { className: 'segmented' },
     [
-      { id: 'dark', label: '다크 (디스코드)' },
-      { id: 'light', label: '라이트' },
+      { id: 'dark', label: '다크 모드' },
+      { id: 'light', label: '라이트 모드' },
     ].map((opt) =>
       el('button', {
         type: 'button',
@@ -704,7 +743,8 @@ function openSettingsModal() {
     el(
       'div',
       { className: 'list-section' },
-      el('div', { className: 'list-section-title', text: '디스플레이' }),
+      el('div', { className: 'list-section-title', text: '디자인 & 디스플레이' }),
+      el('div', { style: { marginBottom: '8px' } }, styleSeg),
       el('div', { style: { marginBottom: '8px' } }, themeSeg),
       fontSeg
     ),
@@ -886,6 +926,44 @@ function openCreateGroupModal() {
     el('button', { type: 'submit', className: 'btn btn-primary btn-block', text: '그룹 채널 만들기' })
   );
   close = openSheet({ title: '새 그룹 채널 만들기', content: form });
+}
+
+/** 공통 메시지 전송 (낙관적 UI + GAS send + 사이드바 즉시 갱신) */
+async function sendTextMessage(rid, text, replyToSeq) {
+  const list = state.messagesByRoom[rid] || (state.messagesByRoom[rid] = []);
+  const clientMsgId = crypto.randomUUID ? crypto.randomUUID() : `cid_${Date.now()}_${Math.random()}`;
+  const tempMsg = {
+    seq: 0,
+    clientMsgId,
+    senderId: state.me.userId,
+    senderName: state.me.displayName,
+    type: 'text',
+    text,
+    replyToSeq,
+    createdAt: Date.now(),
+    reactions: [],
+    _pending: true,
+  };
+  list.push(tempMsg);
+  render();
+
+  const res = await callApi('send', { roomId: rid, type: 'text', text, clientMsgId, replyToSeq });
+  if (res.ok && res.data?.message) {
+    Object.assign(tempMsg, res.data.message, { senderName: state.me.displayName, _pending: false, _failed: false });
+    const targetRoom = state.rooms.find((r) => r.roomId === rid);
+    if (targetRoom) {
+      targetRoom.lastMessagePreview = text.slice(0, 80);
+      targetRoom.lastMessageAt = tempMsg.createdAt;
+    }
+    if (syncEngine && res.data.roomVer) syncEngine.knownRoomVer = res.data.roomVer;
+    if (syncEngine) syncEngine.lastSeq = Math.max(syncEngine.lastSeq, tempMsg.seq);
+    kvSet(`msgs_${rid}`, list.slice(-50));
+  } else {
+    tempMsg._pending = false;
+    tempMsg._failed = true;
+    showToast(res.error?.message || '전송에 실패했습니다');
+  }
+  render();
 }
 
 function startRealtimeSync() {

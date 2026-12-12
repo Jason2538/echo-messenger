@@ -86,10 +86,11 @@ export async function kvDel(key) {
   } catch {}
 }
 
-/** 기본 앱 설정 로드 (디스코드 다크 기본) */
+/** 기본 앱 설정 로드 (디스코드 다크 기본, 애플 iOS 디자인 전환 지원) */
 export async function loadPrefs() {
   const saved = await kvGet('prefs', null);
   return {
+    uiStyle: 'discord', // discord | apple
     theme: 'dark', // dark | light
     fontScale: 'medium', // small | medium | large
     notifications: true,
@@ -109,8 +110,9 @@ export async function savePrefs(partial) {
   return next;
 }
 
-/** 테마·글자 크기를 루트 요소에 반영 */
+/** 테마·글자 크기·디자인 스타일을 루트 요소에 반영 */
 export function applyPrefsToDom(prefs) {
-  document.documentElement.setAttribute('data-theme', prefs.theme || 'system');
+  document.documentElement.setAttribute('data-style', prefs.uiStyle || 'discord');
+  document.documentElement.setAttribute('data-theme', prefs.theme || 'dark');
   document.documentElement.setAttribute('data-font-scale', prefs.fontScale || 'medium');
 }

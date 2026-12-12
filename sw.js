@@ -3,7 +3,7 @@
  * - GitHub Pages 하위 경로(/echo-messenger/) scope에 맞춰 상대 경로로 동작합니다.
  */
 
-const CACHE_VERSION = 'echo-shell-v2';
+const CACHE_VERSION = 'echo-shell-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const APP_SHELL = [
   './css/base.css',
   './css/components.css',
   './css/screens.css',
+  './css/apple.css',
   './assets/icons/sprite.svg',
   './assets/app-icon/icon-192.png',
   './assets/app-icon/icon-512.png',
